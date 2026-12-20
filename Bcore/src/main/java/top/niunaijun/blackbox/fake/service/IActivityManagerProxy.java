@@ -1,3 +1,4 @@
+// Modified in the community fork for Android service and permission compatibility.
 package top.niunaijun.blackbox.fake.service;
 
 import android.Manifest;
@@ -773,10 +774,21 @@ public class IActivityManagerProxy extends ClassInvocationStub {
         }
     }
 
+    @ProxyMethod("checkPermissionForDevice")
+    public static class CheckPermissionForDevice extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return method.invoke(who, HostPermissionChecks.byUid(args, 0, 2));
+        }
+    }
+
     @ProxyMethod("checkPermission")
     public static class checkPermission extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            if (HostPermissionChecks.applies(args[0])) {
+                return method.invoke(who, HostPermissionChecks.byUid(args, 0, 2));
+            }
             MethodParameterUtils.replaceLastUid(args);
             String permission = (String) args[0];
             if (permission.equals(Manifest.permission.ACCOUNT_MANAGER)

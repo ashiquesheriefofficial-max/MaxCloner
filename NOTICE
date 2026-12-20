@@ -55,3 +55,15 @@ files have been modified by the MaxCloner project relative to upstream:
       Build memory, network timeout and IPv4 stack settings.
 
 Full technical rationale for each change is documented in MAXCLONER.md.
+
+Community compatibility changes
+-------------------------------
+Bcore/src/main/java/top/niunaijun/blackbox/fake/delegate/ServiceConnectionDelegate.java
+    Forward the session-aware service callback while retaining previous overloads.
+Bcore/src/main/java/top/niunaijun/blackbox/fake/service/{IActivityManagerProxy,
+    IPackageManagerProxy,IPermissionManagerProxy}.java
+    Delegate camera and network self-checks to the system with the host identity.
+app/src/main/java/top/niunaijun/blackboxa/util/ShortcutUtil.kt
+    Check the launcher response before showing permission help.
+Bcore/build.gradle
+    Add a test-only JUnit dependency for permission routing.
