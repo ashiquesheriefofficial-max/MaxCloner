@@ -1,5 +1,7 @@
+// Modified in the community fork for Android service and permission compatibility.
 package top.niunaijun.blackbox.fake.delegate;
 
+import android.app.IBinderSession;
 import android.app.IServiceConnection;
 import android.content.ComponentName;
 import android.content.Intent;
@@ -10,6 +12,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import black.android.app.BRIServiceConnectionO;
+import black.android.app.BRIServiceConnectionSession;
 import top.niunaijun.blackbox.utils.compat.BuildCompat;
 
 
@@ -46,6 +49,14 @@ public class ServiceConnectionDelegate extends IServiceConnection.Stub {
             sServiceConnectDelegate.put(iBinder, delegate);
         }
         return delegate;
+    }
+
+    // The platform Stub dispatches by signature. Older releases still call the
+    // two- or three-argument methods below, even on the same compile SDK.
+    public void connected(ComponentName name, IBinder service, IBinderSession session,
+                          boolean dead) throws RemoteException {
+        ComponentName target = mComponentName != null ? mComponentName : name;
+        BRIServiceConnectionSession.get(mConn).connected(target, service, session, dead);
     }
 
     @Override

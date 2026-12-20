@@ -1,3 +1,4 @@
+// Modified in the community fork for Android service and permission compatibility.
 package top.niunaijun.blackbox.fake.service;
 
 import android.content.ComponentName;
@@ -142,8 +143,21 @@ public class IPackageManagerProxy extends BinderInvocationStub {
             if (packageInfo != null) {
                 
                 if (packageInfo.requestedPermissions != null && packageInfo.requestedPermissionsFlags != null) {
-                    for (int i = 0; i < packageInfo.requestedPermissions.length; i++) {
+                    int count = Math.min(packageInfo.requestedPermissions.length,
+                            packageInfo.requestedPermissionsFlags.length);
+                    for (int i = 0; i < count; i++) {
                         String perm = packageInfo.requestedPermissions[i];
+                        if (android.Manifest.permission.CAMERA.equals(perm)
+                                && HostPermissionChecks.isSelf(packageName)) {
+                            int granted = BlackBoxCore.getContext().checkPermission(perm,
+                                    android.os.Process.myPid(), BlackBoxCore.getHostUid());
+                            if (granted == PackageManager.PERMISSION_GRANTED) {
+                                packageInfo.requestedPermissionsFlags[i] |= PackageInfo.REQUESTED_PERMISSION_GRANTED;
+                            } else {
+                                packageInfo.requestedPermissionsFlags[i] &= ~PackageInfo.REQUESTED_PERMISSION_GRANTED;
+                            }
+                            continue;
+                        }
                         if (perm != null && (perm.equals(android.Manifest.permission.RECORD_AUDIO)
                                 || perm.equals("android.permission.FOREGROUND_SERVICE_MICROPHONE")
                                 || perm.equals(android.Manifest.permission.MODIFY_AUDIO_SETTINGS)
@@ -412,6 +426,9 @@ public class IPackageManagerProxy extends BinderInvocationStub {
     public static class SimpleAudioPermissionHook extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            if (HostPermissionChecks.applies(args[0])) {
+                return method.invoke(who, HostPermissionChecks.byPackage(args, 0, 1));
+            }
             String permission = (String) args[0];
             String packageName = (String) args[1];
             
@@ -442,6 +459,9 @@ public class IPackageManagerProxy extends BinderInvocationStub {
     public static class CheckSelfPermission extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            if (HostPermissionChecks.applies(args[0])) {
+                return method.invoke(who, HostPermissionChecks.byPackage(args, 0, 1));
+            }
             String permission = (String) args[0];
             String packageName = (String) args[1];
             

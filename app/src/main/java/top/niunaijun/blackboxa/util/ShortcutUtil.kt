@@ -1,3 +1,4 @@
+// Modified in the community fork to distinguish a submitted pin request from rejection.
 package top.niunaijun.blackboxa.util
 
 import android.content.Context
@@ -35,16 +36,22 @@ object ShortcutUtil {
                     prefill = labelName
                 ) { _, input ->
 
-                    val shortcutInfo: ShortcutInfoCompat =
-                        ShortcutInfoCompat.Builder(context, info.packageName + userID)
-                            .setIntent(intent)
-                            .setShortLabel(input)
-                            .setLongLabel(input)
-                            .setIcon(IconCompat.createWithBitmap(info.icon!!.toBitmap()))
-                            .build()
+                    val label = input.toString().trim().ifEmpty { labelName }
+                    val builder = ShortcutInfoCompat.Builder(context, info.packageName + userID)
+                        .setIntent(intent)
+                        .setShortLabel(label)
+                        .setLongLabel(label)
+                    info.icon?.let { builder.setIcon(IconCompat.createWithBitmap(it.toBitmap())) }
 
-                    ShortcutManagerCompat.requestPinShortcut(context, shortcutInfo, null)
-                    showAllowPermissionDialog(context)
+                    // A true result means the launcher accepted the request for confirmation.
+                    val submitted = try {
+                        ShortcutManagerCompat.requestPinShortcut(context, builder.build(), null)
+                    } catch (denied: SecurityException) {
+                        false
+                    }
+                    if (!submitted) {
+                        showAllowPermissionDialog(context)
+                    }
                 }
                 positiveButton(R.string.done)
                 negativeButton(R.string.cancel)
